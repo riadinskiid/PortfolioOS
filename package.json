@@ -1,0 +1,14 @@
+{
+  "name": "portfolio-os",
+  "version": "1.0.0",
+  "description": "Portfolio OS — система управления продуктовым портфелем",
+  "private": true,
+  "scripts": {
+    "install:all": "npm install --prefix backend && npm install --prefix frontend",
+    "seed": "npm run seed --prefix backend",
+    "dev:backend": "npm start --prefix backend",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "test": "npm test --prefix backend",
+    "build": "npm run build --prefix frontend"
+  }
+}
