@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Badge, CritBadge, StatusDot, ScoreChip, ScoreBar, Spinner, Btn, Input, Select, Textarea, Banner, Modal, Empty, toast } from '../components/ui.jsx'
 
 function Section({ title, children }) {
@@ -36,12 +37,13 @@ function PropTable({ rows }) {
 
 export function UIKitPage() {
   const [modalOpen, setModalOpen] = useState(false)
+  const { t } = useTranslation()
 
   return (
     <div style={{ flex:1, overflowY:'auto' }}>
       <div style={{ padding:'20px 28px 16px', borderBottom:'1px solid var(--border)', position:'sticky', top:0, background:'var(--bg)', zIndex:10 }}>
-        <div style={{ fontSize:'22px', fontWeight:700, letterSpacing:'-.4px' }}>UI Kit</div>
-        <div style={{ fontSize:'12px', color:'var(--text-muted)', marginTop:'2px' }}>Компоненты интерфейса PortfolioOS</div>
+        <div style={{ fontSize:'22px', fontWeight:700, letterSpacing:'-.4px' }}>{t('sidebar.ui_kit')}</div>
+        <div style={{ fontSize:'12px', color:'var(--text-muted)', marginTop:'2px' }}>PortfolioOS UI Components</div>
       </div>
 
       <div style={{ padding:'24px 28px', maxWidth:'900px' }}>

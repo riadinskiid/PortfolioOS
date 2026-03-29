@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { getDb } from '../db/database.js';
+import { AppError } from '../middleware/errors.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { testConnection, fetchIssues, pushRiceScore } from '../services/jira.js';
 
@@ -16,31 +17,31 @@ function buildConfig(cfg) {
 }
 
 // POST /api/jira/test — verify connection
-router.post('/test', requireAdmin, async (req, res) => {
+router.post('/test', requireAdmin, async (req, res, next) => {
   try {
     const db = getDb();
     const cfg = getJiraConfig(db);
     if (!cfg.url || !cfg.token) {
-      return res.status(400).json({ error: { message: 'JIRA URL и Token должны быть настроены' } });
+      return next(new AppError('JIRA URL и Token должны быть настроены', 400));
     }
     const result = await testConnection(buildConfig(cfg));
     res.json({ data: result });
   } catch (e) {
-    res.status(502).json({ error: { message: `Ошибка подключения к JIRA: ${e.message}` } });
+    next(new AppError(`Ошибка подключения к JIRA: ${e.message}`, 502));
   }
 });
 
 // POST /api/jira/import — import issues from JIRA project
-router.post('/import', requireAdmin, async (req, res) => {
+router.post('/import', requireAdmin, async (req, res, next) => {
   try {
     const db = getDb();
     const cfg = getJiraConfig(db);
     if (!cfg.url || !cfg.token) {
-      return res.status(400).json({ error: { message: 'JIRA URL и Token должны быть настроены' } });
+      return next(new AppError('JIRA URL и Token должны быть настроены', 400));
     }
     const projectKey = cfg.project_key;
     if (!projectKey) {
-      return res.status(400).json({ error: { message: 'JIRA Project Key не настроен' } });
+      return next(new AppError('JIRA Project Key не настроен', 400));
     }
 
     const fieldIds = { lat: cfg.field_lat || null, rice: cfg.field_rice || null };
@@ -133,21 +134,21 @@ router.post('/import', requireAdmin, async (req, res) => {
       }
     });
   } catch (e) {
-    res.status(502).json({ error: { message: `Ошибка импорта из JIRA: ${e.message}` } });
+    next(new AppError(`Ошибка импорта из JIRA: ${e.message}`, 502));
   }
 });
 
 // POST /api/jira/export-scores — push RICE scores back to JIRA
-router.post('/export-scores', requireAdmin, async (req, res) => {
+router.post('/export-scores', requireAdmin, async (req, res, next) => {
   try {
     const db = getDb();
     const cfg = getJiraConfig(db);
     if (!cfg.url || !cfg.token) {
-      return res.status(400).json({ error: { message: 'JIRA URL и Token должны быть настроены' } });
+      return next(new AppError('JIRA URL и Token должны быть настроены', 400));
     }
     const riceFieldId = cfg.field_rice;
     if (!riceFieldId) {
-      return res.status(400).json({ error: { message: 'ID поля RICE Score в JIRA не настроен' } });
+      return next(new AppError('ID поля RICE Score в JIRA не настроен', 400));
     }
 
     const tasks = db.prepare(`
@@ -187,7 +188,7 @@ router.post('/export-scores', requireAdmin, async (req, res) => {
     }
     res.json({ data: stats });
   } catch (e) {
-    res.status(502).json({ error: { message: `Ошибка экспорта в JIRA: ${e.message}` } });
+    next(new AppError(`Ошибка экспорта в JIRA: ${e.message}`, 502));
   }
 });
 

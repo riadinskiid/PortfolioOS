@@ -443,5 +443,25 @@
     "hint_owner": "Владелец",
     "creator_desc": "— создание задач.",
     "owner_desc": "— управление продуктами и апрувы."
+  },
+
+  "score": {
+    "type_product": "ПРОДУКТ",
+    "type_tech": "ТЕХДОЛГ",
+    "type_risk": "РИСК",
+    "role_admin": "Администратор",
+    "role_portfolio_owner": "Владелец портфеля",
+    "role_product_owner": "Владелец продукта",
+    "role_task_creator": "Инициатор задач",
+    "role_viewer": "Наблюдатель",
+    "role_desc_admin": "Полный доступ: пользователи, настройки, продукты, задачи",
+    "role_desc_portfolio_owner": "Управление продуктами, релизами, апрувы задач",
+    "role_desc_product_owner": "Управление задачами и апрувы в своих продуктах",
+    "role_desc_task_creator": "Создание и редактирование задач в продуктах",
+    "role_desc_viewer": "Просмотр всех данных без права изменения",
+    "crit_very_high": "Very High",
+    "crit_high": "High",
+    "crit_medium": "Medium",
+    "crit_low": "Low"
   }
 }

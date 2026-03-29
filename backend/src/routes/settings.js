@@ -1,14 +1,21 @@
 import { Router } from 'express';
 import { body, validationResult } from 'express-validator';
 import { getDb } from '../db/database.js';
-import { requireAdmin } from '../middleware/auth.js';
+import { requireAdmin, ADMIN_ROLES } from '../middleware/auth.js';
 
 const router = Router();
 const ok = (req,res,next) => { const e=validationResult(req); if(!e.isEmpty()) return res.status(422).json({error:{message:'Validation failed',details:e.array()}}); next(); };
 
-router.get('/', (_req,res) => {
+const SECRET_KEYS = new Set(['jira_token', 'coderadar_token']);
+
+router.get('/', (req,res) => {
   const rows=getDb().prepare('SELECT key,value FROM settings').all();
-  res.json({data:Object.fromEntries(rows.map(r=>[r.key,r.value]))});
+  const isAdmin = ADMIN_ROLES.includes(req.user?.role);
+  const data = Object.fromEntries(rows.map(r => {
+    if (!isAdmin && SECRET_KEYS.has(r.key) && r.value) return [r.key, '••••••••'];
+    return [r.key, r.value];
+  }));
+  res.json({data});
 });
 
 router.patch('/', requireAdmin,

@@ -1,8 +1,12 @@
 import { Router } from 'express';
+import { body, param, validationResult } from 'express-validator';
 import { getDb } from '../db/database.js';
+import { AppError } from '../middleware/errors.js';
 import { requireWrite, requireAdmin } from '../middleware/auth.js';
 
 const router = Router();
+const ok = (req,res,next) => { const e=validationResult(req); if(!e.isEmpty()) return res.status(422).json({error:{message:'Validation failed',details:e.array()}}); next(); };
+const STATUSES=['backlog','in-progress','done','archived','pending_approval'];
 
 router.get('/analytics', (_req, res) => {
   const db = getDb();
@@ -47,11 +51,11 @@ router.get('/quarter-adjustments', (_req, res) => {
   res.json({ data: rows });
 });
 
-router.post('/quarter-adjustments', requireAdmin, (req, res) => {
+router.post('/quarter-adjustments', requireAdmin, (req, res, next) => {
   const db = getDb();
   const { quarter, label, days_off } = req.body;
   if (!quarter || !label || days_off == null) {
-    return res.status(422).json({ error: { message: 'quarter, label, days_off required' } });
+    return next(new AppError('quarter, label, days_off required', 422));
   }
   const r = db.prepare('INSERT OR REPLACE INTO quarter_adjustments (quarter, label, days_off) VALUES (?, ?, ?)').run(quarter, label, +days_off);
   const row = db.prepare('SELECT * FROM quarter_adjustments WHERE id=?').get(r.lastInsertRowid);
@@ -371,10 +375,35 @@ router.get('/unified', (_req, res) => {
 });
 
 // PATCH /api/tasks/:id — update any task by ID (for unified queue editing)
-router.patch('/tasks/:id', requireWrite, (req, res, next) => {
+router.patch('/tasks/:id', requireWrite,
+  param('id').isInt(),
+  body('name').optional().trim().notEmpty().isLength({max:200}),
+  body('description').optional().isString(),
+  body('status').optional().isIn(STATUSES),
+  body('product_id').optional().isInt(),
+  body('confidence').optional().isFloat({min:0,max:100}),
+  body('money').optional().isFloat({min:0}),
+  body('audience').optional().isFloat({min:0}),
+  body('reputation').optional().isIn([0.5,1,1.5,2]),
+  body('impact').optional().isIn([0.25,1,2,3]),
+  body('effort').optional().isFloat({min:0.1}),
+  body('frequency').optional().isFloat({min:0}),
+  body('applications').optional().isFloat({min:0}),
+  body('tech_confidence').optional().isIn([1,2,3]),
+  body('tech_impact').optional().isIn([1,2,3]),
+  body('product_score').optional().isFloat({min:0}),
+  body('tech_effort').optional().isFloat({min:0.1}),
+  body('damage').optional().isIn([1,2,3,10]),
+  body('risk_confidence').optional().isIn([0.5,1,3]),
+  body('risk_effort').optional().isFloat({min:0.1}),
+  body('time_to_trigger').optional().isFloat({min:0.1}),
+  body('urgency_coeff').optional().isFloat({min:0.1,max:5}),
+  body('actual_effort').optional().isFloat({min:0}),
+  ok,
+  (req, res, next) => {
   const db = getDb();
   const old = db.prepare('SELECT * FROM tasks WHERE id=?').get(req.params.id);
-  if (!old) return res.status(404).json({ error: { message: 'Task not found' } });
+  if (!old) return next(new AppError('Task not found', 404));
 
   const allowed = [
     'name','description','status','type','product_id',
@@ -419,10 +448,10 @@ router.patch('/tasks/:id', requireWrite, (req, res, next) => {
 });
 
 // GET /api/tasks/:id — get any task by ID
-router.get('/tasks/:id', (req, res) => {
+router.get('/tasks/:id', (req, res, next) => {
   const db = getDb();
   const t = db.prepare('SELECT t.*, p.name as product_name, p.color as product_color FROM tasks t LEFT JOIN products p ON p.id=t.product_id WHERE t.id=?').get(req.params.id);
-  if (!t) return res.status(404).json({ error: { message: 'Task not found' } });
+  if (!t) return next(new AppError('Task not found', 404));
   const history = db.prepare('SELECT * FROM task_history WHERE task_id=? ORDER BY created_at DESC LIMIT 50').all(t.id);
   res.json({ data: { ...t, history } });
 });

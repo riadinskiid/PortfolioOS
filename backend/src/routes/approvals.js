@@ -39,7 +39,7 @@ router.patch('/:id', requireManage,
       req.params.id
     );
     // Update task status
-    const newStatus=req.body.action==='approved'?'backlog':'backlog';
+    const newStatus=req.body.action==='approved'?'backlog':'archived';
     db.prepare('UPDATE tasks SET status=?, updated_at=? WHERE id=?').run(newStatus, new Date().toISOString(), a.task_id);
     res.json({data:{...a, status:req.body.action}});
   }

@@ -41,8 +41,9 @@ async function send(to, subject, html) {
 
   await new Promise((resolve, reject) => {
     const useSSL = cfg.port === 465;
+    const rejectUnauthorized = process.env.SMTP_REJECT_UNAUTHORIZED !== 'false';
     const conn = useSSL
-      ? tlsConnect(cfg.port, cfg.host, { rejectUnauthorized: false })
+      ? tlsConnect(cfg.port, cfg.host, { rejectUnauthorized })
       : createConnection(cfg.port, cfg.host);
 
     let buf = '';

@@ -1,7 +1,10 @@
 import { createHmac, timingSafeEqual, randomBytes, scryptSync } from 'crypto';
 import { AppError } from './errors.js';
 
-const SECRET   = process.env.JWT_SECRET || 'change-this-in-production-min-32-chars!!';
+if (!process.env.JWT_SECRET && process.env.NODE_ENV === 'production') {
+  throw new Error('JWT_SECRET environment variable is required in production');
+}
+const SECRET   = process.env.JWT_SECRET || 'dev-only-insecure-secret-do-not-use-in-prod';
 const TOKEN_TTL = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 /* ── JWT-like token (HMAC-SHA256) ──────────────────────────────────── */
@@ -74,7 +77,7 @@ export function requireRole(...roles) {
 
 const WRITE_ROLES  = ['admin', 'portfolio_owner', 'product_owner', 'task_creator'];
 const MANAGE_ROLES = ['admin', 'portfolio_owner', 'product_owner'];
-const ADMIN_ROLES  = ['admin', 'portfolio_owner'];
+export const ADMIN_ROLES  = ['admin', 'portfolio_owner'];
 
 export function requireWrite(req, res, next) {
   requireAuth(req, res, (err) => {

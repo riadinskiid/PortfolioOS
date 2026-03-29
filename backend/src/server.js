@@ -27,9 +27,10 @@ export function createApp() {
   const app = express();
   app.use(helmet({ contentSecurityPolicy: false }));
   app.use(compression());
-  app.use(cors({ origin: '*', exposedHeaders: ['Authorization'] }));
+  const corsOrigin = process.env.CORS_ORIGIN || '*';
+  app.use(cors({ origin: corsOrigin, exposedHeaders: ['Authorization'] }));
   if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));
-  app.use(express.json());
+  app.use(express.json({ limit: '1mb' }));
 
   // Public
   app.get('/api/health', (_req,res) => {

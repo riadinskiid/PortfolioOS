@@ -40,21 +40,22 @@ export function getBaseScore(task) {
   return getScore(task)
 }
 
+import i18n from '../i18n/index.js'
+
 export const TYPE_COLOR  = {product:'#fb923c',tech:'#fbbf24',risk:'#f87171'}
 export const TYPE_BG     = {product:'var(--orange-bg)',tech:'var(--yellow-bg)',risk:'var(--red-bg)'}
 export const TYPE_BORDER = {product:'rgba(249,115,22,.25)',tech:'rgba(245,158,11,.25)',risk:'rgba(239,68,68,.25)'}
-export const TYPE_LABEL  = {product:'ПРОДУКТ',tech:'ТЕХДОЛГ',risk:'РИСК'}
 
-export const ROLE_LABEL = {admin:'Администратор',portfolio_owner:'Владелец портфеля',product_owner:'Владелец продукта',task_creator:'Инициатор задач',viewer:'Наблюдатель'}
+export function getTypeLabel(type) { return i18n.t(`score.type_${type}`) || type }
+export const TYPE_LABEL = new Proxy({}, { get: (_t, key) => getTypeLabel(key) })
+
+export function getRoleLabel(role) { return i18n.t(`score.role_${role}`) || role }
+export const ROLE_LABEL = new Proxy({}, { get: (_t, key) => getRoleLabel(key) })
+
 export const ROLE_COLOR = {admin:'var(--red)',portfolio_owner:'var(--accent-hover)',product_owner:'var(--green)',task_creator:'var(--yellow)',viewer:'var(--text-muted)'}
 
-export const ROLE_DESCRIPTION = {
-  admin:           'Полный доступ: пользователи, настройки, продукты, задачи',
-  portfolio_owner: 'Управление продуктами, релизами, апрувы задач',
-  product_owner:   'Управление задачами и апрувы в своих продуктах',
-  task_creator:    'Создание и редактирование задач в продуктах',
-  viewer:          'Просмотр всех данных без права изменения',
-}
+export function getRoleDescription(role) { return i18n.t(`score.role_desc_${role}`) || '' }
+export const ROLE_DESCRIPTION = new Proxy({}, { get: (_t, key) => getRoleDescription(key) })
 
 export function canWrite(role)  { return ['admin','portfolio_owner','product_owner','task_creator'].includes(role) }
 export function canManage(role) { return ['admin','portfolio_owner','product_owner'].includes(role) }

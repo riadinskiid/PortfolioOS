@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
 export function Badge({ children, variant = 'default' }) {
@@ -22,9 +22,10 @@ export function Badge({ children, variant = 'default' }) {
 }
 
 const CRIT_VARIANT = { 'very-high': 'danger', 'high': 'high', 'medium': 'warning', 'low': 'default' }
-const CRIT_LABEL   = { 'very-high': 'Very High', 'high': 'High', 'medium': 'Medium', 'low': 'Low' }
+const CRIT_I18N    = { 'very-high': 'score.crit_very_high', 'high': 'score.crit_high', 'medium': 'score.crit_medium', 'low': 'score.crit_low' }
 export function CritBadge({ value }) {
-  return <Badge variant={CRIT_VARIANT[value] || 'default'}>{CRIT_LABEL[value] || value}</Badge>
+  const { t } = useTranslation()
+  return <Badge variant={CRIT_VARIANT[value] || 'default'}>{CRIT_I18N[value] ? t(CRIT_I18N[value]) : value}</Badge>
 }
 
 export function StatusDot({ status }) {
@@ -106,13 +107,55 @@ export function Banner({ type='info', children }) {
 }
 
 export function Modal({ open, onClose, title, subtitle, children, width=520, danger }) {
+  const panelRef = useRef(null)
+  const previousFocusRef = useRef(null)
+
+  useEffect(() => {
+    if (!open) return
+    previousFocusRef.current = document.activeElement
+    const timer = setTimeout(() => panelRef.current?.focus(), 50)
+    return () => clearTimeout(timer)
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') { onClose(); return }
+      if (e.key !== 'Tab') return
+      const panel = panelRef.current
+      if (!panel) return
+      const focusable = panel.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')
+      if (!focusable.length) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (e.shiftKey) {
+        if (document.activeElement === first) { e.preventDefault(); last.focus() }
+      } else {
+        if (document.activeElement === last) { e.preventDefault(); first.focus() }
+      }
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+      previousFocusRef.current?.focus()
+    }
+  }, [open, onClose])
+
   if (!open) return null
   return (
-    <div onClick={e=>e.target===e.currentTarget&&onClose()} style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.75)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1000, padding:'16px', animation:'fadeIn .15s ease' }}>
-      <div style={{ background:'var(--surface)', border:'1px solid var(--border)', borderRadius:'var(--r-2xl)', width, maxWidth:'100%', maxHeight:'90vh', overflowY:'auto', padding:'22px 24px', animation:'fadeUp .2s ease', borderTop: danger?'3px solid var(--red)':undefined }}>
+    <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&onClose()}>
+      <div
+        ref={panelRef}
+        className={`modal-panel${danger?' danger':''}`}
+        style={{ width }}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        tabIndex={-1}
+      >
         <div style={{ marginBottom:'16px' }}>
-          <div style={{ fontWeight:600, fontSize:'16px', marginBottom:'6px' }}>{title}</div>
-          {subtitle&&<div style={{ fontSize:'12px', color:'var(--text-muted)' }}>{subtitle}</div>}
+          <div className="modal-title">{title}</div>
+          {subtitle&&<div className="modal-subtitle">{subtitle}</div>}
         </div>
         {children}
       </div>
@@ -142,9 +185,9 @@ export function toast(msg, type='success') {
 
 export function ToastContainer({ toasts }) {
   return (
-    <div style={{ position:'fixed', bottom:'24px', right:'24px', display:'flex', flexDirection:'column', gap:'8px', zIndex:9999 }}>
+    <div className="toast-container" role="status" aria-live="polite">
       {toasts.map(t => (
-        <div key={t.id} style={{ padding:'10px 16px', borderRadius:'var(--r-lg)', background: t.type==='error'?'rgba(239,68,68,.1)':'rgba(34,197,94,.1)', border:`1px solid ${t.type==='error'?'rgba(239,68,68,.3)':'rgba(34,197,94,.3)'}`, color: t.type==='error'?'#f87171':'#4ade80', fontSize:'13px', fontWeight:500, animation:'fadeUp .2s ease', boxShadow:'0 4px 20px rgba(0,0,0,.4)', display:'flex', alignItems:'center', gap:'8px' }}>
+        <div key={t.id} className={`toast-item ${t.type==='error'?'toast-error':'toast-success'}`}>
           <span>{t.type==='error'?'✕':'✓'}</span>{t.msg}
         </div>
       ))}
@@ -157,10 +200,20 @@ export function useConfirm() {
   const confirm = (msg) => new Promise(resolve => setState({ msg, resolve }))
   const ConfirmDialog = () => {
     const { t } = useTranslation()
+    const panelRef = useRef(null)
+
+    useEffect(() => {
+      if (!state) return
+      const timer = setTimeout(() => panelRef.current?.focus(), 50)
+      const handleKey = (e) => { if (e.key === 'Escape') { state.resolve(false); setState(null) } }
+      document.addEventListener('keydown', handleKey)
+      return () => { clearTimeout(timer); document.removeEventListener('keydown', handleKey) }
+    }, [state])
+
     if (!state) return null
     return (
-      <div onClick={()=>{state.resolve(false);setState(null)}} style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.75)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:2000 }}>
-        <div onClick={e=>e.stopPropagation()} style={{ background:'var(--surface)', border:'1px solid var(--border)', borderTop:'3px solid var(--red)', borderRadius:'var(--r-2xl)', padding:'22px 24px', width:'360px', animation:'fadeUp .2s ease' }}>
+      <div className="modal-overlay" style={{ zIndex:2000 }} onClick={()=>{state.resolve(false);setState(null)}}>
+        <div ref={panelRef} onClick={e=>e.stopPropagation()} className="modal-panel danger" style={{ width:'360px' }} role="alertdialog" aria-modal="true" aria-label={t('common.confirm_action')} tabIndex={-1}>
           <div style={{ fontWeight:600, fontSize:'15px', marginBottom:'8px' }}>{t('common.confirm_action')}</div>
           <div style={{ fontSize:'13px', color:'var(--text-muted)', marginBottom:'20px', lineHeight:1.6 }}>{state.msg}</div>
           <div style={{ display:'flex', gap:'10px', justifyContent:'flex-end' }}>

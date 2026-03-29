@@ -3,12 +3,29 @@
   "version": "1.0.0",
   "description": "Portfolio OS — система управления продуктовым портфелем",
   "private": true,
+  "type": "module",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
   "scripts": {
-    "install:all": "npm install --prefix backend && npm install --prefix frontend",
-    "seed": "npm run seed --prefix backend",
-    "dev:backend": "npm start --prefix backend",
-    "dev:frontend": "npm run dev --prefix frontend",
-    "test": "npm test --prefix backend",
-    "build": "npm run build --prefix frontend"
+    "install:all": "npm install",
+    "seed": "npm run seed -w backend",
+    "dev:backend": "npm start -w backend",
+    "dev:frontend": "npm run dev -w frontend",
+    "test": "npm test -w backend",
+    "build": "npm run build -w frontend",
+    "lint": "eslint frontend/src/ backend/src/",
+    "lint:fix": "eslint --fix frontend/src/ backend/src/",
+    "format": "prettier --write \"frontend/src/**/*.{js,jsx,css,json}\" \"backend/src/**/*.js\"",
+    "format:check": "prettier --check \"frontend/src/**/*.{js,jsx,css,json}\" \"backend/src/**/*.js\""
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.4",
+    "eslint": "^9.39.4",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^15.15.0",
+    "prettier": "^3.8.1"
   }
 }

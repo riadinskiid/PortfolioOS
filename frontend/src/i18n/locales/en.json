@@ -443,5 +443,25 @@
     "hint_owner": "Owner",
     "creator_desc": "— task creation.",
     "owner_desc": "— product management and approvals."
+  },
+
+  "score": {
+    "type_product": "PRODUCT",
+    "type_tech": "TECH DEBT",
+    "type_risk": "RISK",
+    "role_admin": "Administrator",
+    "role_portfolio_owner": "Portfolio Owner",
+    "role_product_owner": "Product Owner",
+    "role_task_creator": "Task Creator",
+    "role_viewer": "Viewer",
+    "role_desc_admin": "Full access: users, settings, products, tasks",
+    "role_desc_portfolio_owner": "Product management, releases, task approvals",
+    "role_desc_product_owner": "Task management and approvals in own products",
+    "role_desc_task_creator": "Create and edit tasks in products",
+    "role_desc_viewer": "View all data without edit rights",
+    "crit_very_high": "Very High",
+    "crit_high": "High",
+    "crit_medium": "Medium",
+    "crit_low": "Low"
   }
 }
